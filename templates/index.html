@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyPredict</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% if not hasil %}
+    <div class="logo">☁️☀️</div>
+    <div class="hero">
+        <h1>SkyPredict</h1>
+        <p>
+            Penggunaan AI dalam prediksi cuaca membantu meningkatkan akurasi dengan
+            mengolah data meteorologi dalam jumlah besar secara cepat dan efisien.
+            Melalui analisis pola cuaca dan cuaca ekstrem, mendukung pengambilan
+            keputusan berbagai sektor seperti pertanian, transportasi, dan mitigasi
+            bencana.
+        </p>
+        <button type="button" class="btn-prediksi" onclick="openModal()">Prediksi</button>
+    </div>
+{% endif %}
+
+{% if hasil %}
+<div class="dashboard-container">
+    
+    <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <a href="/" class="btn-back-dashboard">← Kota Lain</a>
+        <div class="date-now">{{ current.tanggal }}</div>
+    </div>
+
+    <h2 class="city-name">{{ kota }}</h2>
+    
+    <div class="stats-grid">
+        <div class="card-box">
+            <div class="card-header-text">Cuaca Saat Ini</div>
+            <div class="sub-info">
+                {{ current.cuaca }} <br>
+                💨 {{ current.angin }} km/j
+            </div>
+            <div class="big-number">{{ current.suhu }}°</div>
+        </div>
+
+        <div class="card-box" id="floodCard">
+            <div class="card-header-text">Resiko Banjir</div>
+            <div class="flood-status">{{ status_banjir }}</div>
+            <div class="big-number" style="color: {% if risiko >= 50 %} #ff6b6b {% else %} #ffffff {% endif %};">
+                {{ risiko }}%
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-menu">
+        <button class="tab-link active" onclick="openTab(event, 'tab-hari-ini')">Hari Ini</button>
+        {% if daily %}
+            <button class="tab-link" onclick="openTab(event, 'tab-besok')">Besok</button>
+            <button class="tab-link" onclick="openTab(event, 'tab-lusa')">Lusa</button>
+        {% endif %}
+    </div>
+
+    <div id="tab-hari-ini" class="tab-content" style="display: block;">
+        <h3 class="tab-title">Perkiraan Per Jam</h3>
+        <div class="hourly-scroll">
+            {% for row in hasil %}
+            <div class="hour-card">
+                <span class="hour-time">{{ row.jam }}</span>
+                <div class="hour-icon">{{ row.ikon }}</div>
+                <span class="hour-temp">{{ row.suhu }}°</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if daily and daily|length > 0 %}
+    <div id="tab-besok" class="tab-content" style="display: none;">
+        <div class="daily-big-card">
+            <div class="daily-label">Besok, {{ daily[0].tanggal }}</div>
+            <div class="daily-icon-big">{{ daily[0].ikon }}</div>
+            <div class="daily-desc">{{ daily[0].desc }}</div>
+            <div class="daily-temp-range">{{ daily[0].min }}°C - {{ daily[0].max }}°C</div>
+            <p style="opacity: 0.7; font-size: 0.9rem; margin-top: 10px;">
+                Perkiraan cuaca dominan untuk seharian besok.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if daily and daily|length > 1 %}
+    <div id="tab-lusa" class="tab-content" style="display: none;">
+        <div class="daily-big-card">
+            <div class="daily-label">Lusa, {{ daily[1].tanggal }}</div>
+            <div class="daily-icon-big">{{ daily[1].ikon }}</div>
+            <div class="daily-desc">{{ daily[1].desc }}</div>
+            <div class="daily-temp-range">{{ daily[1].min }}°C - {{ daily[1].max }}°C</div>
+            <p style="opacity: 0.7; font-size: 0.9rem; margin-top: 10px;">
+                Perkiraan cuaca dominan untuk lusa.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endif %}
+
+<div id="cityModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <form action="/" method="POST" id="searchForm" class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="cityInput" name="kota" placeholder="Cari kota..." required>
+            </form>
+            <button class="btn-batal" onclick="closeModal()">Batal</button>
+        </div>
+        <div class="popular-section">
+            <h3>Kota Populer</h3>
+            <div class="tags-container">
+                <button type="button" class="city-tag" onclick="quickSearch('jakarta pusat')">Jakarta Pusat</button>
+                <button type="button" class="city-tag" onclick="quickSearch('bandung')">Bandung</button>
+                <button type="button" class="city-tag" onclick="quickSearch('bogor')">Bogor</button>
+                <button type="button" class="city-tag" onclick="quickSearch('surabaya')">Surabaya</button>
+                <button type="button" class="city-tag" onclick="quickSearch('yogyakarta')">Yogyakarta</button>
+                <button type="button" class="city-tag" onclick="quickSearch('tangerang')">Tangerang</button>
+                <button type="button" class="city-tag" onclick="quickSearch('sukabumi')">Sukabumi</button>
+                <button type="button" class="city-tag" onclick="quickSearch('solo')">Solo</button>
+                <button type="button" class="city-tag" onclick="quickSearch('semarang')">Semarang</button>
+                <button type="button" class="city-tag" onclick="quickSearch('denpasar')">Denpasar</button>
+                <button type="button" class="city-tag" onclick="quickSearch('tangerang selatan')">Tangerang Selatan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fungsi Tab (Pindah Slide)
+    function openTab(evt, tabName) {
+        var i, tabcontent, tablinks;
+        
+        // 1. Sembunyikan semua konten tab
+        tabcontent = document.getElementsByClassName("tab-content");
+        for (i = 0; i < tabcontent.length; i++) {
+            tabcontent[i].style.display = "none";
+        }
+
+        // 2. Hapus class 'active' dari semua tombol
+        tablinks = document.getElementsByClassName("tab-link");
+        for (i = 0; i < tablinks.length; i++) {
+            tablinks[i].className = tablinks[i].className.replace(" active", "");
+        }
+
+        // 3. Tampilkan tab yang dipilih & set tombol jadi aktif
+        document.getElementById(tabName).style.display = "block";
+        evt.currentTarget.className += " active";
+    }
+
+    // Script Modal Lama
+    function openModal() { document.getElementById('cityModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('cityModal').style.display = 'none'; }
+    function quickSearch(cityName) {
+        document.getElementById('cityInput').value = cityName;
+        document.getElementById('searchForm').submit();
+    }
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('cityModal')) closeModal();
+    }
+</script>
+
+</body>
+</html>
